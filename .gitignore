@@ -1,0 +1,17 @@
+# Data and logs
+dataset/
+logs/
+
+# Trained models and checkpoints
+models/
+*.pkl
+
+# Generated audio outputs
+outputs/*
+!outputs/.gitkeep
+demo_output/
+output_audio_*.wav
+
+# Python cache/artifacts
+__pycache__/
+*.py[cod]

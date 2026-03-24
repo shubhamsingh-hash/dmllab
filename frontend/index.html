@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MoodWave</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="header">
+        <div class="header__top">
+          <div class="brand">
+            <div class="brand__name">MoodWave</div>
+            <div class="brand__tagline">Emotion-Aware Music Transformation System</div>
+          </div>
+        </div>
+
+        <div class="stat-strip">
+          <span class="stat-strip__item">91.48% Accuracy</span>
+          <span class="dot-sep">·</span>
+          <span class="stat-strip__item">Decision Tree Regressor</span>
+          <span class="dot-sep">·</span>
+          <span class="stat-strip__item">1,758 Songs</span>
+          <span class="dot-sep">·</span>
+          <span class="stat-strip__item">DEAM Dataset</span>
+        </div>
+
+        <div id="model-warning" class="warning hidden">
+          ⚠ Model not loaded — add random_forest_model.pkl to the models/ folder
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Section 2 — Upload Panel -->
+        <section class="panel">
+          <div
+            id="drop-zone"
+            class="drop-zone"
+            role="button"
+            tabindex="0"
+            aria-label="Upload audio"
+          >
+            <input
+              id="file-input"
+              class="file-input"
+              type="file"
+              accept=".mp3,.wav,.m4a,.flac"
+            />
+
+            <div id="waveform" class="waveform" aria-hidden="true">
+              <svg width="120" height="40" viewBox="0 0 120 40" fill="none">
+                <rect class="bar b1" x="10" y="10" width="8" height="20" rx="4"></rect>
+                <rect class="bar b2" x="30" y="7" width="8" height="26" rx="4"></rect>
+                <rect class="bar b3" x="50" y="5" width="8" height="30" rx="4"></rect>
+                <rect class="bar b4" x="70" y="7" width="8" height="26" rx="4"></rect>
+                <rect class="bar b5" x="90" y="10" width="8" height="20" rx="4"></rect>
+              </svg>
+              <div class="waveform__hint">Drop your audio here</div>
+            </div>
+
+            <div id="file-info" class="file-info hidden">
+              <div class="file-info__name" id="file-name">filename.ext</div>
+              <div class="file-info__size" id="file-size">0.00 MB</div>
+            </div>
+          </div>
+
+          <div class="buttons">
+            <button id="load-demo" class="btn btn-secondary" type="button">
+              Load Demo
+            </button>
+            <button id="analyze-btn" class="btn btn-primary" type="button" disabled>
+              Analyze Emotion
+            </button>
+          </div>
+
+          <div id="upload-error" class="error hidden"></div>
+        </section>
+
+        <!-- Section 3 — Emotion Analysis -->
+        <section id="section-analysis" class="section hidden">
+          <div class="section__grid section__grid--3">
+            <!-- Left — Score Meters -->
+            <div class="card">
+              <div class="card__title">Score Meters</div>
+
+              <div class="meter">
+                <div class="meter__label-row">
+                  <div class="meter__label">Arousal</div>
+                  <div id="arousal-score" class="meter__value">0.00</div>
+                </div>
+                <div class="meter__track">
+                  <div id="arousal-fill" class="meter__fill"></div>
+                </div>
+              </div>
+
+              <div class="meter">
+                <div class="meter__label-row">
+                  <div class="meter__label">Valence</div>
+                  <div id="valence-score" class="meter__value">0.00</div>
+                </div>
+                <div class="meter__track">
+                  <div id="valence-fill" class="meter__fill"></div>
+                </div>
+              </div>
+
+              <div class="preview">
+                <div class="preview__label">Transformation preview</div>
+                <div class="preview__text" id="transform-preview">—</div>
+              </div>
+            </div>
+
+            <!-- Center — Emotion Compass -->
+            <div class="compass-wrap">
+              <div class="compass">
+                <svg width="280" height="280" viewBox="0 0 280 280" aria-label="Emotion compass">
+                  <line x1="10" y1="140" x2="270" y2="140" class="compass__cross"></line>
+                  <line x1="140" y1="10" x2="140" y2="270" class="compass__cross"></line>
+
+                  <text x="18" y="30" class="compass__axis-label">Excited</text>
+                  <text x="252" y="30" class="compass__axis-label compass__axis-label--right"
+                    >Happy</text
+                  >
+                  <text x="18" y="262" class="compass__axis-label compass__axis-label--bottom-left"
+                    >Tense</text
+                  >
+                  <text x="252" y="262" class="compass__axis-label compass__axis-label--bottom-right"
+                    >Calm</text
+                  >
+
+                  <text x="140" y="275" text-anchor="middle" class="compass__axis-label">Valence →</text>
+                  <text
+                    x="20"
+                    y="145"
+                    text-anchor="middle"
+                    class="compass__axis-label compass__axis-label--rot"
+                    >↑ Arousal</text
+                  >
+
+                  <circle id="compass-dot" cx="140" cy="140" r="8" fill="#00c9a7" class="compass-dot" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Right — Emotion Label Card -->
+            <div class="card">
+              <div id="emotion-label" class="emotion-label">—</div>
+              <div class="emotion-sub">
+                <div class="emotion-sub__row">
+                  <span class="mono">Arousal:</span>
+                  <span id="emotion-arousal" class="mono">0.00</span>
+                </div>
+                <div class="emotion-sub__row">
+                  <span class="mono">Valence:</span>
+                  <span id="emotion-valence" class="mono">0.00</span>
+                </div>
+              </div>
+              <div id="emotion-descriptor" class="emotion-descriptor">—</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 4 — Audio Players -->
+        <section id="section-audio" class="section hidden">
+          <div id="transform-error" class="error hidden"></div>
+
+          <div class="section__grid section__grid--3">
+            <div class="audio-card card" id="card-original">
+              <div class="audio-card__left-border audio-card__left-border--muted"></div>
+              <div class="audio-card__content">
+                <div class="version-label">Original</div>
+
+                <div class="player" data-player="original">
+                  <button class="play-btn" type="button" data-play="original" disabled>
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M8 5v14l11-7L8 5z" fill="currentColor"></path>
+                    </svg>
+                    <svg class="icon hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <rect x="6" y="5" width="4" height="14" fill="currentColor"></rect>
+                      <rect x="14" y="5" width="4" height="14" fill="currentColor"></rect>
+                    </svg>
+                  </button>
+
+                  <input class="seek" type="range" min="0" max="1" step="0.001" value="0" disabled />
+                  <div class="time mono" data-time="original">0:00 / 0:00</div>
+                </div>
+
+                <div class="pills" id="pills-original"></div>
+                <audio id="audio-original" preload="metadata"></audio>
+                <div class="card-skeleton hidden"></div>
+              </div>
+            </div>
+
+            <div class="audio-card card" id="card-amplified">
+              <div class="audio-card__left-border audio-card__left-border--teal"></div>
+              <div class="audio-card__content">
+                <div class="version-label">Amplified</div>
+
+                <div class="player" data-player="amplified">
+                  <button class="play-btn" type="button" data-play="amplified" disabled>
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M8 5v14l11-7L8 5z" fill="currentColor"></path>
+                    </svg>
+                    <svg class="icon hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <rect x="6" y="5" width="4" height="14" fill="currentColor"></rect>
+                      <rect x="14" y="5" width="4" height="14" fill="currentColor"></rect>
+                    </svg>
+                  </button>
+
+                  <input class="seek" type="range" min="0" max="1" step="0.001" value="0" disabled />
+                  <div class="time mono" data-time="amplified">0:00 / 0:00</div>
+                </div>
+
+                <div class="pills" id="pills-amplified"></div>
+                <audio id="audio-amplified" preload="metadata"></audio>
+                <div class="card-skeleton hidden"></div>
+              </div>
+            </div>
+
+            <div class="audio-card card" id="card-inverted">
+              <div class="audio-card__left-border audio-card__left-border--warn"></div>
+              <div class="audio-card__content">
+                <div class="version-label">Inverted</div>
+
+                <div class="player" data-player="inverted">
+                  <button class="play-btn" type="button" data-play="inverted" disabled>
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M8 5v14l11-7L8 5z" fill="currentColor"></path>
+                    </svg>
+                    <svg class="icon hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <rect x="6" y="5" width="4" height="14" fill="currentColor"></rect>
+                      <rect x="14" y="5" width="4" height="14" fill="currentColor"></rect>
+                    </svg>
+                  </button>
+
+                  <input class="seek" type="range" min="0" max="1" step="0.001" value="0" disabled />
+                  <div class="time mono" data-time="inverted">0:00 / 0:00</div>
+                </div>
+
+                <div class="pills" id="pills-inverted"></div>
+                <audio id="audio-inverted" preload="metadata"></audio>
+                <div class="card-skeleton hidden"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 5 — Recommendations -->
+        <section id="section-recommendations" class="section hidden">
+          <div id="recommend-error" class="error hidden"></div>
+
+          <div class="rec-header">
+            <div class="rec-title">Emotionally Similar Songs</div>
+            <div class="rec-subtitle">Top 10 matches from DEAM by arousal–valence distance</div>
+          </div>
+
+          <div id="recommend-list" class="recommend-list"></div>
+        </section>
+
+        <!-- Section 6 — Model Training Insights (Collapsible) -->
+        <section class="panel panel--plots">
+          <button id="toggle-plots" class="toggle-btn" type="button">
+            <span class="toggle-arrow" aria-hidden="true">▶</span>
+            Model Training Insights
+          </button>
+          <div id="plots-area" class="plots-area hidden">
+            <div id="plots-grid" class="plots-grid"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="footer__text mono">
+          Model: Decision Tree Regressor &nbsp;·&nbsp; R²: 0.9148 &nbsp;·&nbsp; MSE: 0.0064 &nbsp;·&nbsp; Train: 101,884 samples
+          &nbsp;·&nbsp; Test: 25,471 &nbsp;·&nbsp; Features: 20 (13 MFCC + 7 Spectral Contrast) &nbsp;·&nbsp; Dataset: DEAM (Soleymani et al., 2016)
+        </div>
+      </footer>
+    </div>
+
+    <script src="./main.js"></script>
+  </body>
+</html>
+
